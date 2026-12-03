@@ -15,6 +15,12 @@ public class ClockSettings
     /// <summary>时钟是否精确到秒（文本时钟显示秒、表盘绘制秒针）。</summary>
     public bool ShowSeconds { get; set; } = true;
 
+    /// <summary>
+    /// 秒针运动方式：开启为纯平滑旋转（连续转动）；关闭为石英模式
+    /// （秒针每秒整格跳，分针/时针仍连续平滑）。
+    /// </summary>
+    public bool SmoothRotation { get; set; } = true;
+
     /// <summary>进入全屏后是否隐藏顶部主界面。</summary>
     public bool HideTopBar { get; set; } = true;
 

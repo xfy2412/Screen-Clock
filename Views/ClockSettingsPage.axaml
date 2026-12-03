@@ -11,6 +11,12 @@
                     <ToggleSwitch x:Name="ShowSecondsBox" IsChecked="True"/>
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
+            <controls:SettingsExpander Header="平滑旋转指针"
+                                       Description="开启：秒针连续平滑转动；关闭：石英模式，秒针每秒整格跳，分针/时针仍平滑转动。">
+                <controls:SettingsExpander.Footer>
+                    <ToggleSwitch x:Name="SmoothRotationBox" IsChecked="True"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
             <controls:SettingsExpander Header="进入全屏后隐藏顶部主界面"
                                        Description="时钟全屏显示时隐藏主界面，关闭时钟后恢复。">
                 <controls:SettingsExpander.Footer>

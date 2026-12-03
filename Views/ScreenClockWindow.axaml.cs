@@ -13,7 +13,8 @@ namespace Screen_Clock.Views;
 /// </summary>
 public partial class ScreenClockWindow : Window
 {
-    private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _dialTimer;
+    private int _lastTextSecond = -1;
 
     public ScreenClockWindow()
     {
@@ -21,6 +22,7 @@ public partial class ScreenClockWindow : Window
 
         var settings = ClockSettings.Current;
         Dial.ShowSeconds = settings.ShowSeconds;
+        Dial.SmoothSeconds = settings.SmoothRotation;
         ButtonBar.IsVisible = !settings.HideButtons;
 
         if (settings.HideTopBar)
@@ -34,9 +36,22 @@ public partial class ScreenClockWindow : Window
         Opened += OnOpened;
         Closed += OnClosed;
 
-        _timer.Tick += (_, _) => UpdateTime();
-        _timer.Start();
-        UpdateTime();
+        // 表盘 60fps 重绘：平滑模式秒针连续，石英模式分针/时针连续（秒针整秒跳）。
+        // 文本时钟也挂在这条时间线上，跨秒时才会更新，保证与秒针在同一秒边界同步。
+        _dialTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
+        _dialTimer.Tick += (_, _) =>
+        {
+            Dial.InvalidateVisual();
+            var now = DateTime.Now;
+            if (now.Second != _lastTextSecond)
+            {
+                _lastTextSecond = now.Second;
+                UpdateText();
+            }
+        };
+        _dialTimer.Start();
+
+        UpdateText();
     }
 
     private void OnOpened(object? sender, EventArgs e)
@@ -47,7 +62,7 @@ public partial class ScreenClockWindow : Window
 
     private void OnClosed(object? sender, EventArgs e)
     {
-        _timer.Stop();
+        _dialTimer.Stop();
         if (ClockSettings.Current.HideTopBar)
         {
             SetMainWindowVisible(true);
@@ -63,13 +78,12 @@ public partial class ScreenClockWindow : Window
         }
     }
 
-    private void UpdateTime()
+    private void UpdateText()
     {
         var now = DateTime.Now;
         TextClock.Text = ClockSettings.Current.ShowSeconds
             ? now.ToString("HH:mm:ss")
             : now.ToString("HH:mm");
-        Dial.InvalidateVisual();
     }
 
     /// <summary>

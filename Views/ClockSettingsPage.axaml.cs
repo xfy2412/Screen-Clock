@@ -17,12 +17,18 @@ public partial class ClockSettingsPage : SettingsPageBase
 
         var settings = ClockSettings.Current;
         ShowSecondsBox.IsChecked = settings.ShowSeconds;
+        SmoothRotationBox.IsChecked = settings.SmoothRotation;
         HideTopBarBox.IsChecked = settings.HideTopBar;
         HideButtonsBox.IsChecked = settings.HideButtons;
 
         ShowSecondsBox.IsCheckedChanged += (_, _) =>
         {
             settings.ShowSeconds = ShowSecondsBox.IsChecked == true;
+            settings.Save();
+        };
+        SmoothRotationBox.IsCheckedChanged += (_, _) =>
+        {
+            settings.SmoothRotation = SmoothRotationBox.IsChecked == true;
             settings.Save();
         };
         HideTopBarBox.IsCheckedChanged += (_, _) =>
