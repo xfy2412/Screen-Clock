@@ -1,0 +1,69 @@
+using System;
+using System.IO;
+using System.Text.Json;
+
+namespace Screen_Clock.Models;
+
+/// <summary>
+/// 全屏时钟的设置。持久化到插件配置目录的 settings.json。
+/// </summary>
+public class ClockSettings
+{
+    /// <summary>全局设置实例。</summary>
+    public static ClockSettings Current { get; private set; } = new();
+
+    /// <summary>时钟是否精确到秒（文本时钟显示秒、表盘绘制秒针）。</summary>
+    public bool ShowSeconds { get; set; } = true;
+
+    /// <summary>进入全屏后是否隐藏顶部主界面。</summary>
+    public bool HideTopBar { get; set; } = true;
+
+    /// <summary>是否隐藏右下角按钮（隐藏后仅可通过键盘退出）。</summary>
+    public bool HideButtons { get; set; } = false;
+
+    private static string? _path;
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    /// <summary>由插件入口调用，指定配置文件位置并载入已有设置。</summary>
+    public static void Initialize(string pluginConfigFolder)
+    {
+        _path = Path.Combine(pluginConfigFolder, "settings.json");
+        try
+        {
+            if (File.Exists(_path) &&
+                JsonSerializer.Deserialize<ClockSettings>(File.ReadAllText(_path), JsonOptions) is { } loaded)
+            {
+                Current = loaded;
+            }
+        }
+        catch (Exception)
+        {
+            // 配置损坏时回退默认值，不阻断插件。
+        }
+    }
+
+    /// <summary>把当前设置写回磁盘。</summary>
+    public void Save()
+    {
+        if (_path is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var dir = Path.GetDirectoryName(_path);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            File.WriteAllText(_path, JsonSerializer.Serialize(this, JsonOptions));
+        }
+        catch (Exception)
+        {
+            // 写盘失败时忽略，下次保存再试。
+        }
+    }
+}

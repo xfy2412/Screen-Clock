@@ -1,0 +1,8 @@
+id: ScreenClock
+name: 全屏时钟
+description: 覆盖全屏的黑色指针时钟，支持精确到秒、隐藏顶部主界面与隐藏按钮。
+entranceAssembly: "Screen_Clock.dll"
+url: https://example.com
+version: 1.0.0.0
+apiVersion: 2.0.0.0
+author: 无名氏

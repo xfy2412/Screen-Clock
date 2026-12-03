@@ -1,0 +1,34 @@
+<ci:SettingsPageBase x:Class="Screen_Clock.Views.ClockSettingsPage"
+                     xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:controls="using:FluentAvalonia.UI.Controls"
+                     xmlns:ci="http://classisland.tech/schemas/xaml/core">
+    <ScrollViewer>
+        <StackPanel Classes="settings-container animated-intro">
+            <controls:SettingsExpander Header="精确到秒"
+                                       Description="控制文本时钟是否显示秒数、表盘是否绘制秒针。">
+                <controls:SettingsExpander.Footer>
+                    <ToggleSwitch x:Name="ShowSecondsBox" IsChecked="True"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+            <controls:SettingsExpander Header="进入全屏后隐藏顶部主界面"
+                                       Description="时钟全屏显示时隐藏主界面，关闭时钟后恢复。">
+                <controls:SettingsExpander.Footer>
+                    <ToggleSwitch x:Name="HideTopBarBox" IsChecked="True"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+            <controls:SettingsExpander Header="隐藏右下角按钮"
+                                       Description="隐藏后仅可通过键盘退出（Esc）。">
+                <controls:SettingsExpander.Footer>
+                    <ToggleSwitch x:Name="HideButtonsBox"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+            <controls:SettingsExpander Header="启动全屏时钟"
+                                       Description="也可以通过行动或快捷键触发。">
+                <controls:SettingsExpander.Footer>
+                    <Button x:Name="LaunchButton" Content="立即打开"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+        </StackPanel>
+    </ScrollViewer>
+</ci:SettingsPageBase>
