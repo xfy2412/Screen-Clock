@@ -34,6 +34,9 @@ public class ClockDialControl : Control
     private static readonly IBrush DialBrush = new SolidColorBrush(Color.FromRgb(0xF5, 0xF5, 0xF5));
     private static readonly IBrush AccentBrush = new SolidColorBrush(Color.FromRgb(0x3D, 0x7E, 0xFF));
 
+    /// <summary>指针描边色：固定不透明深灰，保证分针描边叠在时针上时能看出轮廓。</summary>
+    private static readonly IBrush HandStrokeBrush = new SolidColorBrush(Color.FromRgb(0x48, 0x48, 0x48));
+
     public override void Render(DrawingContext context)
     {
         var size = Math.Min(Bounds.Width, Bounds.Height);
@@ -69,22 +72,24 @@ public class ClockDialControl : Control
                 new Point(center.X + Math.Cos(angle) * inner, center.Y + Math.Sin(angle) * inner));
         }
 
-        // 指针
-        DrawHand(context, center, radius * 0.5, hour * 30, 6 * scale, DialBrush);
-        DrawHand(context, center, radius * 0.72, minute * 6, 4 * scale, DialBrush);
+        // 指针（带描边边框）
+        DrawHand(context, center, radius * 0.5, hour * 30, 6 * scale, scale, DialBrush);
+        DrawHand(context, center, radius * 0.72, minute * 6, 4 * scale, scale, DialBrush);
         if (ShowSeconds)
         {
-            DrawHand(context, center, radius * 0.82, dialSecond * 6, 2 * scale, AccentBrush);
+            DrawHand(context, center, radius * 0.82, dialSecond * 6, 2 * scale, scale, AccentBrush);
         }
 
-        // 中心点
-        context.DrawEllipse(AccentBrush, null, center, 4 * scale, 4 * scale);
+        // 中心点（带描边）
+        context.DrawEllipse(AccentBrush, new Pen(HandStrokeBrush, 1.5 * scale), center, 4 * scale, 4 * scale);
     }
 
-    private static void DrawHand(DrawingContext context, Point center, double length, double degrees, double width, IBrush brush)
+    private static void DrawHand(DrawingContext context, Point center, double length, double degrees, double width, double scale, IBrush brush)
     {
         var angle = degrees * Math.PI / 180 - Math.PI / 2;
         var tip = new Point(center.X + Math.Cos(angle) * length, center.Y + Math.Sin(angle) * length);
+        var strokeWidth = 1.5 * scale;
+        context.DrawLine(new Pen(HandStrokeBrush, width + strokeWidth * 2, lineCap: PenLineCap.Round), center, tip);
         context.DrawLine(new Pen(brush, width, lineCap: PenLineCap.Round), center, tip);
     }
 }
