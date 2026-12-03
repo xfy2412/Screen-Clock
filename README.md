@@ -1,118 +1,26 @@
-# 插件自述文件
+# 全屏时钟
 
-本文件会在插件市场上显示。在安装插件后，本自述文件也会在【应用设置】->【插件】页面中显示。因此，本文件也将会是用户了解你的插件功能的重要途径，建议好好写 README。
+为 ClassIsland 提供覆盖全屏的时钟：黑色底、圆形指针钟、等宽字符文本时钟；支持精确到秒、平滑/石英指针、始终置顶的悬浮小窗等。
 
-**注意事项：**
+## 功能
 
-- 嵌入图片时请使用网络图床。
-- 支持在这里直接调用 ClassIsland 内部的 Uri，例如[classisland://app/test/](classisland://app/test/)。
-- 本文件一般会在 ClassIsland 内置的 Markdown 渲染器（基于 [MdXaml](https://github.com/whistyun/MdXaml)）中渲染，仅支持部分 Markdown 语法。
+- 行动「打开全屏时钟」（行动组：全屏时钟）或设置页「立即打开」启动，均带淡入淡出过渡；
+- 全屏显示时可按设置隐藏顶部主界面，关闭时恢复原值，不会改动用户设置；
+- 最小化：缩小为始终置顶的悬浮小窗，可任意空白处拖动、双击还原；
+- 小窗可仅显示文本时钟，大小可调；
+- 时间源可选系统时间或 ClassIsland 精确时间服务；
+- 所有设置即时生效。
 
-***
+## 图标记录（FluentSystemIcons 时钟变体）
 
-**支持的 Markdown 语法：**
-
-> 本示例魔改自 [Leanote 博客](http://leanote.leanote.com/post/markdown-source-code)。
-
-# Welcome to ClassIsland! 欢迎来到ClassIsland!
- 
-## 1. 排版
- 
-**粗体** *斜体* 
- 
-~~这是一段错误的文本。~~
- 
-引用:
- 
-> 123123123123
- 
-有充列表:
- 1. 支持Vim
- 2. 支持Emacs
- 
-无序列表:
- 
- - 项目1
- - 项目2
- 
- 
-## 2. 图片与链接
- 
-网络图片:
-![Banner](https://github.com/user-attachments/assets/a815dd7d-8343-4da5-aee4-3f754aa297e4)
-
-WPF 资源图片：
-
-![1690356161339](pack://application:,,,/ClassIsland;component/Assets/AppLogo.png)
-
-链接:
- 
-[ClassIsland 官网](http://classisland.tech)
- 
-## 3. 标题
- 
-以下是各级标题, 最多支持5级标题
- 
-```
-# h1
-## h2
-### h3
-#### h4
-##### h4
-###### h5
-```
- 
-## 4. 代码
- 
-示例:
- 
-    function get(key) {
-        return m[key];
-    }
-    
-代码高亮示例:
- 
-``` javascript
-/**
-* nth element in the fibonacci series.
-* @param n >= 0
-* @return the nth element, >= 0.
-*/
-function fib(n) {
-  var a = 1, b = 1;
-  var tmp;
-  while (--n >= 0) {
-    tmp = a;
-    a += b;
-    b = tmp;
-  }
-  return a;
-}
- 
-document.write(fib(10));
-```
- 
-```python
-class Employee:
-   empCount = 0
- 
-   def __init__(self, name, salary):
-        self.name = name
-        self.salary = salary
-        Employee.empCount += 1
-```
- 
-# 5. Markdown 扩展
- 
-Markdown 扩展支持:
- 
-* 表格
- 
-## 5.1 表格
- 
-Item     | Value
--------- | ---
-Computer | \$1600
-Phone    | \$12
-Pipe     | \$1
- 
+| 码点 | 说明 |
+|---|---|
+| E4C4 | 钟 |
+| E4C6 | 闹钟 |
+| E4C8 | 钟（左下角下箭头） |
+| E4CA | 钟（左下角清单） |
+| E4CC | 钟（左下角叉） |
+| E4CE | 钟（左下角锁） |
+| E4D0 | 钟（左下角暂停） |
+| E4D2 | 钟（左下角星星） |
+| E4D4 | 钟（左下角公文包） |

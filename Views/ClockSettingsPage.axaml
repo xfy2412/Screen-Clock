@@ -6,34 +6,39 @@
                      xmlns:ci="http://classisland.tech/schemas/xaml/core">
     <ScrollViewer>
         <StackPanel Classes="settings-container animated-intro">
-            <controls1:IconText Glyph="&#xE916;" Text="时钟显示" Margin="0 0 0 4"/>
-            <controls:SettingsExpander Header="精确到秒"
+            <controls1:IconText Glyph="&#xE4C4;" Text="时钟显示" Margin="0 0 0 4"/>
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE46C;}"
+                                       Header="精确到秒"
                                        Description="控制文本时钟是否显示秒数、表盘是否绘制秒针。">
                 <controls:SettingsExpander.Footer>
                     <ToggleSwitch x:Name="ShowSecondsBox" IsChecked="True"/>
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
-            <controls:SettingsExpander Header="使用应用内时间服务"
-                                       Description="开启后使用 ClassIsland 同步的精确时间；关闭则使用系统时间。">
-                <controls:SettingsExpander.Footer>
-                    <ToggleSwitch x:Name="UseClassIslandTimeBox"/>
-                </controls:SettingsExpander.Footer>
-            </controls:SettingsExpander>
-            <controls:SettingsExpander Header="平滑旋转指针"
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE463;}"
+                                       Header="平滑旋转指针"
                                        Description="开启：秒针连续平滑转动；关闭：石英模式，秒针每秒整格跳，分针/时针仍平滑转动。">
                 <controls:SettingsExpander.Footer>
                     <ToggleSwitch x:Name="SmoothRotationBox" IsChecked="True"/>
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE4C6;}"
+                                       Header="使用应用内时间服务"
+                                       Description="开启后使用 ClassIsland 同步的精确时间；关闭则使用系统时间。">
+                <controls:SettingsExpander.Footer>
+                    <ToggleSwitch x:Name="UseClassIslandTimeBox"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
 
-            <controls1:IconText Glyph="&#xE707;" Text="小窗" Margin="0 8 0 4"/>
-            <controls:SettingsExpander Header="小窗仅显示文本时钟"
+            <controls1:IconText Glyph="&#xEA5A;" Text="小窗" Margin="0 8 0 4"/>
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE4C8;}"
+                                       Header="小窗仅显示文本时钟"
                                        Description="最小化后的悬浮小窗只显示文本时钟，不显示表盘。">
                 <controls:SettingsExpander.Footer>
                     <ToggleSwitch x:Name="MiniTextOnlyBox" IsChecked="True"/>
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
-            <controls:SettingsExpander Header="小窗大小"
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE4D4;}"
+                                       Header="小窗大小"
                                        Description="最小化后悬浮小窗的显示大小倍率。">
                 <controls:SettingsExpander.Footer>
                     <Slider x:Name="MiniScaleSlider"
@@ -49,27 +54,45 @@
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
 
-            <controls1:IconText Glyph="&#xE740;" Text="全屏行为" Margin="0 8 0 4"/>
-            <controls:SettingsExpander Header="进入全屏后隐藏顶部主界面"
+            <controls1:IconText Glyph="&#xE4CE;" Text="全屏行为" Margin="0 8 0 4"/>
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xEFE5;}"
+                                       Header="进入全屏后隐藏顶部主界面"
                                        Description="时钟全屏显示时隐藏主界面，关闭时钟后恢复。">
                 <controls:SettingsExpander.Footer>
                     <ToggleSwitch x:Name="HideTopBarBox" IsChecked="True"/>
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
-            <controls:SettingsExpander Header="隐藏右下角按钮"
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE4CC;}"
+                                       Header="隐藏右下角按钮"
                                        Description="隐藏后仅可通过键盘退出（Esc）。">
                 <controls:SettingsExpander.Footer>
                     <ToggleSwitch x:Name="HideButtonsBox"/>
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
 
-            <controls1:IconText Glyph="&#xE768;" Text="启动" Margin="0 8 0 4"/>
-            <controls:SettingsExpander Header="启动全屏时钟"
+            <controls1:IconText Glyph="&#xE4D2;" Text="启动" Margin="0 8 0 4"/>
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE4D2;}"
+                                       Header="启动全屏时钟"
                                        Description="也可以通过行动或快捷键触发。">
                 <controls:SettingsExpander.Footer>
                     <Button x:Name="LaunchButton" Content="立即打开"/>
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
+
+            <controls1:IconText Glyph="&#xE4CA;" Text="图标" Margin="0 8 0 4"/>
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE4CA;}"
+                                       Header="行动与分组图标"
+                                       Description="点击下方图标复制其码点，把码点告诉插件作者即可设置「打开全屏时钟」行动与分组的图标。">
+                <controls:SettingsExpander.Footer>
+                    <TextBlock x:Name="ActionIconPreview" FontSize="24" VerticalAlignment="Center"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+            <TextBlock x:Name="CopyHint"
+                       Margin="0 4 0 4"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+            <ScrollViewer Height="240" HorizontalScrollBarVisibility="Disabled">
+                <Panel x:Name="IconPanel"/>
+            </ScrollViewer>
         </StackPanel>
     </ScrollViewer>
 </ci:SettingsPageBase>

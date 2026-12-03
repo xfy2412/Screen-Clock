@@ -30,6 +30,9 @@ public class ClockSettings
     /// <summary>是否使用 ClassIsland 的精确时间服务（NTP 同步）；关闭则使用系统时间。</summary>
     public bool UseClassIslandTime { get; set; } = false;
 
+    /// <summary>行动与行动组的图标 glyph（FluentIcon 格式，默认时钟图标 E4C4）。</summary>
+    public string ActionIconGlyph { get; set; } = "\ue4c4";
+
     /// <summary>进入全屏后是否隐藏顶部主界面。</summary>
     public bool HideTopBar { get; set; } = true;
 
