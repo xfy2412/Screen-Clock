@@ -22,37 +22,49 @@ public partial class ClockSettingsPage : SettingsPageBase
         HideTopBarBox.IsChecked = settings.HideTopBar;
         HideButtonsBox.IsChecked = settings.HideButtons;
         MiniScaleSlider.Value = settings.MiniScale;
+        UseClassIslandTimeBox.IsChecked = settings.UseClassIslandTime;
 
         ShowSecondsBox.IsCheckedChanged += (_, _) =>
         {
             settings.ShowSeconds = ShowSecondsBox.IsChecked == true;
             settings.Save();
+            ClockWindowManager.Instance.RefreshSettings();
+        };
+        UseClassIslandTimeBox.IsCheckedChanged += (_, _) =>
+        {
+            settings.UseClassIslandTime = UseClassIslandTimeBox.IsChecked == true;
+            settings.Save();
+            ClockWindowManager.Instance.RefreshSettings();
         };
         SmoothRotationBox.IsCheckedChanged += (_, _) =>
         {
             settings.SmoothRotation = SmoothRotationBox.IsChecked == true;
             settings.Save();
+            ClockWindowManager.Instance.RefreshSettings();
         };
         MiniTextOnlyBox.IsCheckedChanged += (_, _) =>
         {
             settings.MiniTextOnly = MiniTextOnlyBox.IsChecked == true;
             settings.Save();
+            ClockWindowManager.Instance.RefreshSettings();
         };
         MiniScaleSlider.ValueChanged += (_, e) =>
         {
             settings.MiniScale = e.NewValue;
             settings.Save();
-            ClockWindowManager.Instance.RefreshMiniScale();
+            ClockWindowManager.Instance.RefreshSettings();
         };
         HideTopBarBox.IsCheckedChanged += (_, _) =>
         {
             settings.HideTopBar = HideTopBarBox.IsChecked == true;
             settings.Save();
+            ClockWindowManager.Instance.RefreshSettings();
         };
         HideButtonsBox.IsCheckedChanged += (_, _) =>
         {
             settings.HideButtons = HideButtonsBox.IsChecked == true;
             settings.Save();
+            ClockWindowManager.Instance.RefreshSettings();
         };
         LaunchButton.Click += (_, _) => ClockWindowManager.Instance.Show();
     }

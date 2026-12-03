@@ -33,9 +33,9 @@ public sealed class ClockWindowManager
         _window.Show();
     }
 
-    /// <summary>小窗大小设置变化时，实时重新应用到当前小窗。</summary>
-    public void RefreshMiniScale()
+    /// <summary>设置变化时，实时重新应用到当前时钟窗口。</summary>
+    public void RefreshSettings()
     {
-        _window?.RefreshMiniScale();
+        _window?.ApplySettings();
     }
 }

@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Shared;
 using Screen_Clock.Models;
 using Screen_Clock.Services;
@@ -26,6 +27,7 @@ public partial class ScreenClockWindow : Window
     private int _lastTextSecond = -1;
     private bool _isMiniMode;
     private bool _isTransitioning;
+    private bool _isClosing;
 
     /// <summary>打开时钟时记录的主界面可见性，关闭时原样恢复，避免改掉用户的设置。</summary>
     private bool? _originalMainWindowVisible;
@@ -47,7 +49,7 @@ public partial class ScreenClockWindow : Window
         }
 
         MinimizeButton.Click += (_, _) => ToggleMini();
-        CloseButton.Click += (_, _) => Close();
+        CloseButton.Click += (_, _) => AnimateClose();
         KeyDown += OnKeyDown;
         Opened += OnOpened;
         Closed += OnClosed;
@@ -59,8 +61,9 @@ public partial class ScreenClockWindow : Window
         _dialTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         _dialTimer.Tick += (_, _) =>
         {
+            var now = GetNow();
+            Dial.Now = now;
             Dial.InvalidateVisual();
-            var now = DateTime.Now;
             if (now.Second != _lastTextSecond)
             {
                 _lastTextSecond = now.Second;
@@ -76,6 +79,8 @@ public partial class ScreenClockWindow : Window
     {
         // 铺满主屏并置顶，确保盖住任务栏。
         NativeFullscreen.Apply(this);
+        // 打开时淡入（初始 Opacity 为 0，这里触发过渡）。
+        RootBorder.Opacity = 1;
     }
 
     private void OnClosed(object? sender, EventArgs e)
@@ -92,9 +97,23 @@ public partial class ScreenClockWindow : Window
     {
         if (e.Key == Key.Escape)
         {
-            Close();
+            AnimateClose();
             e.Handled = true;
         }
+    }
+
+    /// <summary>淡出后关闭窗口（打开/关闭都带过渡动画）。</summary>
+    private async void AnimateClose()
+    {
+        if (_isClosing)
+        {
+            return;
+        }
+
+        _isClosing = true;
+        RootBorder.Opacity = 0;
+        await Task.Delay(260);
+        Close();
     }
 
     /// <summary>在任意空白位置按下左键即可拖动窗口（按钮区域除外，保证按钮可点击）。</summary>
@@ -134,12 +153,26 @@ public partial class ScreenClockWindow : Window
         ApplyMiniState();
     }
 
-    /// <summary>小窗大小设置变化时，实时重新应用小窗尺寸（不播放淡入淡出）。</summary>
-    public void RefreshMiniScale()
+    /// <summary>设置变化时实时重新应用（显示项、按钮、小窗布局与全屏行为）。</summary>
+    public void ApplySettings()
     {
+        var settings = ClockSettings.Current;
+        Dial.ShowSeconds = settings.ShowSeconds;
+        Dial.SmoothSeconds = settings.SmoothRotation;
+        ButtonBar.IsVisible = !settings.HideButtons;
+
         if (_isMiniMode)
         {
+            // 小窗模式下实时刷新小窗布局（仅文本、大小）。
             ApplyMiniLayout();
+        }
+        else if (settings.HideTopBar)
+        {
+            SetMainWindowVisible(false);
+        }
+        else
+        {
+            SetMainWindowVisible(_originalMainWindowVisible ?? true);
         }
     }
 
@@ -263,10 +296,22 @@ public partial class ScreenClockWindow : Window
 
     private void UpdateText()
     {
-        var now = DateTime.Now;
+        var now = GetNow();
         TextClock.Text = ClockSettings.Current.ShowSeconds
             ? now.ToString("HH:mm:ss")
             : now.ToString("HH:mm");
+    }
+
+    /// <summary>当前时间：按设置使用 ClassIsland 的精确时间服务或系统时间。</summary>
+    private static DateTime GetNow()
+    {
+        if (ClockSettings.Current.UseClassIslandTime &&
+            IAppHost.TryGetService<IExactTimeService>() is { } timeService)
+        {
+            return timeService.GetCurrentLocalDateTime();
+        }
+
+        return DateTime.Now;
     }
 
     /// <summary>读取主界面可见性；无法读取时返回 null（不做恢复）。</summary>

@@ -30,6 +30,9 @@ public class ClockDialControl : Control
         set => SetValue(SmoothSecondsProperty, value);
     }
 
+    /// <summary>绘制用的当前时间（窗口每帧传入，支持应用内时间服务）。</summary>
+    public DateTime Now { get; set; } = DateTime.Now;
+
     private static readonly IBrush FaceBrush = new SolidColorBrush(Color.FromRgb(0x0B, 0x0B, 0x0B));
     private static readonly IBrush DialBrush = new SolidColorBrush(Color.FromRgb(0xF5, 0xF5, 0xF5));
     private static readonly IBrush AccentBrush = new SolidColorBrush(Color.FromRgb(0x3D, 0x7E, 0xFF));
@@ -47,7 +50,7 @@ public class ClockDialControl : Control
 
         var center = new Point(Bounds.Width / 2, Bounds.Height / 2);
         var radius = size / 2 - 4;
-        var now = DateTime.Now;
+        var now = Now;
 
         // 秒针：平滑模式连续转动；石英模式整秒跳（分针/时针始终连续）。
         var exactSecond = now.Second + now.Millisecond / 1000.0;

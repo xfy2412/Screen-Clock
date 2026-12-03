@@ -17,6 +17,7 @@
             Background="Black"
             BorderBrush="#40FFFFFF"
             BorderThickness="0"
+            Opacity="0"
             ClipToBounds="True"
             BoxShadow="0 8 24 4 #77000000">
         <Border.Transitions>

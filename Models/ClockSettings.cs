@@ -27,6 +27,9 @@ public class ClockSettings
     /// <summary>最小化后悬浮小窗的大小倍率（参考官方「界面缩放」的设置方式）。</summary>
     public double MiniScale { get; set; } = 1.0;
 
+    /// <summary>是否使用 ClassIsland 的精确时间服务（NTP 同步）；关闭则使用系统时间。</summary>
+    public bool UseClassIslandTime { get; set; } = false;
+
     /// <summary>进入全屏后是否隐藏顶部主界面。</summary>
     public bool HideTopBar { get; set; } = true;
 
