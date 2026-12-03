@@ -1,7 +1,12 @@
 using System;
+using System.Threading.Tasks;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media.Transformation;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using ClassIsland.Shared;
 using Screen_Clock.Models;
 using Screen_Clock.Services;
@@ -10,11 +15,20 @@ namespace Screen_Clock.Views;
 
 /// <summary>
 /// 覆盖全屏的时钟窗口：黑色底、圆形指针钟、等宽字符文本时钟、右下角最小化/关闭按钮。
+/// 最小化会把界面缩成始终置顶的小窗，可拖动、双击还原。
 /// </summary>
 public partial class ScreenClockWindow : Window
 {
+    private const double MiniWidth = 420;
+    private const double MiniHeight = 320;
+
     private readonly DispatcherTimer _dialTimer;
     private int _lastTextSecond = -1;
+    private bool _isMiniMode;
+    private bool _isTransitioning;
+
+    /// <summary>打开时钟时记录的主界面可见性，关闭时原样恢复，避免改掉用户的设置。</summary>
+    private bool? _originalMainWindowVisible;
 
     public ScreenClockWindow()
     {
@@ -25,16 +39,20 @@ public partial class ScreenClockWindow : Window
         Dial.SmoothSeconds = settings.SmoothRotation;
         ButtonBar.IsVisible = !settings.HideButtons;
 
+        // 记录主界面原始可见性；按设置项决定是否隐藏，关闭时恢复原值。
+        _originalMainWindowVisible = GetMainWindowVisible();
         if (settings.HideTopBar)
         {
             SetMainWindowVisible(false);
         }
 
-        MinimizeButton.Click += (_, _) => WindowState = WindowState.Minimized;
+        MinimizeButton.Click += (_, _) => ToggleMini();
         CloseButton.Click += (_, _) => Close();
         KeyDown += OnKeyDown;
         Opened += OnOpened;
         Closed += OnClosed;
+        PointerPressed += OnPointerPressed;
+        DoubleTapped += OnDoubleTapped;
 
         // 表盘 60fps 重绘：平滑模式秒针连续，石英模式分针/时针连续（秒针整秒跳）。
         // 文本时钟也挂在这条时间线上，跨秒时才会更新，保证与秒针在同一秒边界同步。
@@ -63,9 +81,10 @@ public partial class ScreenClockWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _dialTimer.Stop();
-        if (ClockSettings.Current.HideTopBar)
+        // 恢复打开前的可见性，不根据设置项盲目改值。
+        if (_originalMainWindowVisible is { } original)
         {
-            SetMainWindowVisible(true);
+            SetMainWindowVisible(original);
         }
     }
 
@@ -78,6 +97,170 @@ public partial class ScreenClockWindow : Window
         }
     }
 
+    /// <summary>在任意空白位置按下左键即可拖动窗口（按钮区域除外，保证按钮可点击）。</summary>
+    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!_isMiniMode || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        if (e.Source is Control source && source.FindAncestorOfType<Button>(includeSelf: true) is not null)
+        {
+            return;
+        }
+
+        BeginMoveDrag(e);
+    }
+
+    /// <summary>双击小窗还原为全屏。</summary>
+    private void OnDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        if (_isMiniMode)
+        {
+            ToggleMini();
+        }
+    }
+
+    /// <summary>切换全屏 / 小窗模式。</summary>
+    private void ToggleMini()
+    {
+        if (_isTransitioning)
+        {
+            return;
+        }
+
+        _isMiniMode = !_isMiniMode;
+        ApplyMiniState();
+    }
+
+    /// <summary>小窗大小设置变化时，实时重新应用小窗尺寸（不播放淡入淡出）。</summary>
+    public void RefreshMiniScale()
+    {
+        if (_isMiniMode)
+        {
+            ApplyMiniLayout();
+        }
+    }
+
+    /// <summary>
+    /// 切换全屏 / 小窗。先淡出，彻底隐藏后再改变窗口状态，最后淡入，
+    /// 避免窗口移动/全屏的瞬间被看到。
+    /// </summary>
+    private async void ApplyMiniState()
+    {
+        _isTransitioning = true;
+        try
+        {
+            var settings = ClockSettings.Current;
+
+            // 先淡出，等过渡走完（过渡时长 0.25s）再动窗口。
+            RootBorder.Opacity = 0;
+            await Task.Delay(260);
+
+            if (_isMiniMode)
+            {
+                ApplyMiniLayout();
+                MinimizeButton.Content = "还原";
+                if (_originalMainWindowVisible is { } originalVisible)
+                {
+                    SetMainWindowVisible(originalVisible);
+                }
+            }
+            else
+            {
+                RestoreGridRows();
+                RootBorder.CornerRadius = new CornerRadius(0);
+                RootBorder.BorderThickness = new Thickness(0);
+                Dial.IsVisible = true;
+                Dial.Width = 420;
+                Dial.Height = 420;
+                TextClock.FontSize = 72;
+                TextClock.VerticalAlignment = VerticalAlignment.Top;
+                TextClock.Margin = new Thickness(0, 32, 0, 0);
+                ButtonBar.Margin = new Thickness(0, 0, 32, 32);
+                MinimizeButton.Content = "最小化";
+                WindowState = WindowState.FullScreen;
+                NativeFullscreen.Apply(this);
+
+                if (settings.HideTopBar)
+                {
+                    SetMainWindowVisible(false);
+                }
+                else
+                {
+                    SetMainWindowVisible(_originalMainWindowVisible ?? true);
+                }
+            }
+
+            // 淡入（主界面淡入后续还会使用，保留过渡动画）。
+            RootBorder.Opacity = 1;
+        }
+        finally
+        {
+            _isTransitioning = false;
+        }
+    }
+
+    /// <summary>应用小窗布局（窗口状态、尺寸、位置与文本布局）。</summary>
+    private void ApplyMiniLayout()
+    {
+        var settings = ClockSettings.Current;
+        var miniScale = Math.Clamp(settings.MiniScale, 0.5, 2.0);
+
+        WindowState = WindowState.Normal;
+        Topmost = true;
+        RootBorder.CornerRadius = new CornerRadius(16);
+        RootBorder.BorderThickness = new Thickness(1.5);
+
+        if (settings.MiniTextOnly)
+        {
+            // 仅显示文本：窗口收紧为紧凑的长条，文本占满、按钮在角落。
+            Width = 320 * miniScale;
+            Height = 120 * miniScale;
+            RootGrid.RowDefinitions[0].Height = new GridLength(0);
+            RootGrid.RowDefinitions[1].Height = new GridLength(0);
+            RootGrid.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
+            Dial.IsVisible = false;
+            TextClock.FontSize = 40 * miniScale;
+            TextClock.VerticalAlignment = VerticalAlignment.Center;
+            TextClock.Margin = new Thickness(0);
+            ButtonBar.Margin = new Thickness(0, 0, 8 * miniScale, 8 * miniScale);
+        }
+        else
+        {
+            RestoreGridRows();
+            Width = MiniWidth * miniScale;
+            Height = MiniHeight * miniScale;
+            Dial.IsVisible = true;
+            Dial.Width = 180 * miniScale;
+            Dial.Height = 180 * miniScale;
+            TextClock.FontSize = 28 * miniScale;
+            TextClock.VerticalAlignment = VerticalAlignment.Top;
+            TextClock.Margin = new Thickness(0, 8 * miniScale, 0, 0);
+            ButtonBar.Margin = new Thickness(0, 0, 32 * miniScale, 32 * miniScale);
+        }
+
+        if (Screens.Primary is { } screen)
+        {
+            var scaling = screen.Scaling;
+            var width = (int)(Width * scaling);
+            var height = (int)(Height * scaling);
+            var margin = (int)(16 * scaling);
+            Position = new PixelPoint(
+                screen.Bounds.X + screen.Bounds.Width - width - margin,
+                screen.Bounds.Y + screen.Bounds.Height - height - margin);
+        }
+    }
+
+    /// <summary>恢复全屏布局的行定义（表盘行 Auto、上下行均分）。</summary>
+    private void RestoreGridRows()
+    {
+        RootGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
+        RootGrid.RowDefinitions[1].Height = GridLength.Auto;
+        RootGrid.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
+    }
+
     private void UpdateText()
     {
         var now = DateTime.Now;
@@ -86,37 +269,65 @@ public partial class ScreenClockWindow : Window
             : now.ToString("HH:mm");
     }
 
+    /// <summary>读取主界面可见性；无法读取时返回 null（不做恢复）。</summary>
+    private static bool? GetMainWindowVisible()
+    {
+        try
+        {
+            var service = FindSettingsService();
+            if (service is null)
+            {
+                return null;
+            }
+
+            var settings = service.Value.ServiceType.GetProperty("Settings")?.GetValue(service.Value.Service);
+            var value = settings?.GetType().GetProperty("IsMainWindowVisible")?.GetValue(settings);
+            return value as bool?;
+        }
+        catch (Exception)
+        {
+            // 读取失败时不做恢复。
+            return null;
+        }
+    }
+
     /// <summary>
-    /// 通过反射控制顶部主界面的显示。SettingsService 属于主程序集，插件不能直接引用。
+    /// 通过反射设置主界面可见性。SettingsService 属于主程序集，插件不能直接引用。
     /// </summary>
     private static void SetMainWindowVisible(bool visible)
     {
         try
         {
-            var services = IAppHost.Host?.Services;
-            if (services is null)
-            {
-                return;
-            }
-
-            var settingsServiceType = Type.GetType("ClassIsland.Services.SettingsService, ClassIsland");
-            if (settingsServiceType is null)
-            {
-                return;
-            }
-
-            var service = services.GetService(settingsServiceType);
+            var service = FindSettingsService();
             if (service is null)
             {
                 return;
             }
 
-            var settings = settingsServiceType.GetProperty("Settings")?.GetValue(service);
+            var settings = service.Value.ServiceType.GetProperty("Settings")?.GetValue(service.Value.Service);
             settings?.GetType().GetProperty("IsMainWindowVisible")?.SetValue(settings, visible);
         }
         catch (Exception)
         {
             // 主界面控制失败不影响时钟窗口本身。
         }
+    }
+
+    private static (object Service, Type ServiceType)? FindSettingsService()
+    {
+        var services = IAppHost.Host?.Services;
+        if (services is null)
+        {
+            return null;
+        }
+
+        var settingsServiceType = Type.GetType("ClassIsland.Services.SettingsService, ClassIsland");
+        if (settingsServiceType is null)
+        {
+            return null;
+        }
+
+        var service = services.GetService(settingsServiceType);
+        return service is null ? null : (service, settingsServiceType);
     }
 }

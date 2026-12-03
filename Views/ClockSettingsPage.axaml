@@ -17,6 +17,27 @@
                     <ToggleSwitch x:Name="SmoothRotationBox" IsChecked="True"/>
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
+            <controls:SettingsExpander Header="小窗仅显示文本时钟"
+                                       Description="最小化后的悬浮小窗只显示文本时钟，不显示表盘。">
+                <controls:SettingsExpander.Footer>
+                    <ToggleSwitch x:Name="MiniTextOnlyBox" IsChecked="True"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+            <controls:SettingsExpander Header="小窗大小"
+                                       Description="最小化后悬浮小窗的显示大小倍率。">
+                <controls:SettingsExpander.Footer>
+                    <Slider x:Name="MiniScaleSlider"
+                            Width="180"
+                            Minimum="0.5"
+                            Maximum="2.0"
+                            VerticalAlignment="Center"
+                            Classes="auto-tooltip"
+                            ci:SliderDragTooltipAssist.StringFormat="F2"
+                            TickFrequency="0.1"
+                            TickPlacement="None"
+                            IsSnapToTickEnabled="True"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
             <controls:SettingsExpander Header="进入全屏后隐藏顶部主界面"
                                        Description="时钟全屏显示时隐藏主界面，关闭时钟后恢复。">
                 <controls:SettingsExpander.Footer>

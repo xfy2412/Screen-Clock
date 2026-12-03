@@ -21,6 +21,12 @@ public class ClockSettings
     /// </summary>
     public bool SmoothRotation { get; set; } = true;
 
+    /// <summary>最小化后的悬浮小窗是否仅显示文本时钟（隐藏表盘，避免表盘显得太紧凑）。</summary>
+    public bool MiniTextOnly { get; set; } = true;
+
+    /// <summary>最小化后悬浮小窗的大小倍率（参考官方「界面缩放」的设置方式）。</summary>
+    public double MiniScale { get; set; } = 1.0;
+
     /// <summary>进入全屏后是否隐藏顶部主界面。</summary>
     public bool HideTopBar { get; set; } = true;
 

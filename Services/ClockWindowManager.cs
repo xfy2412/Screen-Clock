@@ -32,4 +32,10 @@ public sealed class ClockWindowManager
         _window.Closed += (_, _) => _window = null;
         _window.Show();
     }
+
+    /// <summary>小窗大小设置变化时，实时重新应用到当前小窗。</summary>
+    public void RefreshMiniScale()
+    {
+        _window?.RefreshMiniScale();
+    }
 }

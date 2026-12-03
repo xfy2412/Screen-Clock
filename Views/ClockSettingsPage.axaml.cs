@@ -18,8 +18,10 @@ public partial class ClockSettingsPage : SettingsPageBase
         var settings = ClockSettings.Current;
         ShowSecondsBox.IsChecked = settings.ShowSeconds;
         SmoothRotationBox.IsChecked = settings.SmoothRotation;
+        MiniTextOnlyBox.IsChecked = settings.MiniTextOnly;
         HideTopBarBox.IsChecked = settings.HideTopBar;
         HideButtonsBox.IsChecked = settings.HideButtons;
+        MiniScaleSlider.Value = settings.MiniScale;
 
         ShowSecondsBox.IsCheckedChanged += (_, _) =>
         {
@@ -30,6 +32,17 @@ public partial class ClockSettingsPage : SettingsPageBase
         {
             settings.SmoothRotation = SmoothRotationBox.IsChecked == true;
             settings.Save();
+        };
+        MiniTextOnlyBox.IsCheckedChanged += (_, _) =>
+        {
+            settings.MiniTextOnly = MiniTextOnlyBox.IsChecked == true;
+            settings.Save();
+        };
+        MiniScaleSlider.ValueChanged += (_, e) =>
+        {
+            settings.MiniScale = e.NewValue;
+            settings.Save();
+            ClockWindowManager.Instance.RefreshMiniScale();
         };
         HideTopBarBox.IsCheckedChanged += (_, _) =>
         {
