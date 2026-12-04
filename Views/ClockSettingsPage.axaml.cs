@@ -29,6 +29,10 @@ public partial class ClockSettingsPage : SettingsPageBase
         MiniScaleSlider.Value = settings.MiniScale;
         UseClassIslandTimeBox.IsChecked = settings.UseClassIslandTime;
         GestureSizeSlider.Value = settings.GesturePadSize;
+        ScheduleTextBox.Text = settings.ScheduleTextTemplate;
+        ShowStatusTextBox.IsChecked = settings.ShowStatusText;
+        ShowNotificationsBox.IsChecked = settings.ShowNotifications;
+        UpdateDependentSettingsState();
 
         ShowSecondsBox.IsCheckedChanged += (_, _) =>
         {
@@ -64,6 +68,20 @@ public partial class ClockSettingsPage : SettingsPageBase
         {
             settings.HideTopBar = HideTopBarBox.IsChecked == true;
             settings.Save();
+            UpdateDependentSettingsState();
+            ClockWindowManager.Instance.RefreshSettings();
+        };
+        ShowStatusTextBox.IsCheckedChanged += (_, _) =>
+        {
+            settings.ShowStatusText = ShowStatusTextBox.IsChecked == true;
+            settings.Save();
+            UpdateDependentSettingsState();
+            ClockWindowManager.Instance.RefreshSettings();
+        };
+        ShowNotificationsBox.IsCheckedChanged += (_, _) =>
+        {
+            settings.ShowNotifications = ShowNotificationsBox.IsChecked == true;
+            settings.Save();
             ClockWindowManager.Instance.RefreshSettings();
         };
         HideButtonsBox.IsCheckedChanged += (_, _) =>
@@ -77,6 +95,13 @@ public partial class ClockSettingsPage : SettingsPageBase
             settings.GesturePadSize = e.NewValue;
             settings.Save();
         };
+        ScheduleTextBox.TextChanged += (_, _) =>
+        {
+            settings.ScheduleTextTemplate = ScheduleTextBox.Text ?? "";
+            settings.Save();
+            UpdateDependentSettingsState();
+            ClockWindowManager.Instance.RefreshSettings();
+        };
         ManageGestureHost.Children.Add(VerifyButton.Create(
             "管理",
             "等待独立窗口验证中……",
@@ -87,6 +112,22 @@ public partial class ClockSettingsPage : SettingsPageBase
         ActionIconPreview.FontFamily = AppBase.FluentIconsFontFamily;
         ActionIconPreview.Text = settings.ActionIconGlyph;
         UpdateGestureStatus();
+    }
+
+    /// <summary>
+    /// 折叠依赖链：进入全屏后隐藏顶部主界面 → 在表盘上方显示说明文字 →（课程信息文本 / 显示通知）。
+    /// 上一级关闭时下一级折叠并置灰；课程信息文本与显示通知同级。
+    /// </summary>
+    private void UpdateDependentSettingsState()
+    {
+        var hideTopBar = HideTopBarBox.IsChecked == true;
+        var statusTextEnabled = hideTopBar && ShowStatusTextBox.IsChecked == true;
+
+        HideTopBarExpander.IsExpanded = hideTopBar;
+        StatusTextExpander.IsEnabled = hideTopBar;
+        StatusTextExpander.IsExpanded = statusTextEnabled;
+        ScheduleTextItem.IsEnabled = statusTextEnabled;
+        NotificationsItem.IsEnabled = statusTextEnabled;
     }
 
     private void UpdateGestureStatus()

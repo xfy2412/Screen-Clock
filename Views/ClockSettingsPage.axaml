@@ -54,13 +54,41 @@
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
 
+            <!-- 折叠依赖链：后一项只有在前一项启用时才可操作 -->
             <controls1:IconText Glyph="&#xE4CE;" Text="全屏行为" Margin="0 8 0 4"/>
-            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xEFE5;}"
+            <controls:SettingsExpander x:Name="HideTopBarExpander"
+                                       IconSource="{controls1:FluentIconSource &#xEFE5;}"
                                        Header="进入全屏后隐藏顶部主界面"
                                        Description="时钟全屏显示时隐藏主界面，关闭时钟后恢复。">
                 <controls:SettingsExpander.Footer>
                     <ToggleSwitch x:Name="HideTopBarBox" IsChecked="True"/>
                 </controls:SettingsExpander.Footer>
+                <controls:SettingsExpander x:Name="StatusTextExpander"
+                                           IconSource="{controls1:FluentIconSource &#xE8D2;}"
+                                           Header="在表盘上方显示说明文字"
+                                           Description="主界面隐藏时，在表盘上方留出一块说明文字区域。">
+                    <controls:SettingsExpander.Footer>
+                        <ToggleSwitch x:Name="ShowStatusTextBox" IsChecked="True"/>
+                    </controls:SettingsExpander.Footer>
+                    <controls:SettingsExpanderItem x:Name="ScheduleTextItem"
+                                                   IconSource="{controls1:FluentIconSource &#xE4C4;}"
+                                                   Content="课程信息文本"
+                                                   Description="显示课程信息，支持 {科目名称/课间名称}、{HH:MM} 变量。">
+                        <controls:SettingsExpanderItem.Footer>
+                            <TextBox x:Name="ScheduleTextBox"
+                                     Width="260"
+                                     Watermark="现在是{科目名称/课间名称}时间，将于{HH:MM}结束"/>
+                        </controls:SettingsExpanderItem.Footer>
+                    </controls:SettingsExpanderItem>
+                    <controls:SettingsExpanderItem x:Name="NotificationsItem"
+                                                   IconSource="{controls1:FluentIconSource &#xE4C4;}"
+                                                   Content="显示通知"
+                                                   Description="在时钟上显示 ClassIsland 提醒（上下课/天气/集控等）。">
+                        <controls:SettingsExpanderItem.Footer>
+                            <ToggleSwitch x:Name="ShowNotificationsBox" IsChecked="True"/>
+                        </controls:SettingsExpanderItem.Footer>
+                    </controls:SettingsExpanderItem>
+                </controls:SettingsExpander>
             </controls:SettingsExpander>
             <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE7B3;}"
                                        Header="沉浸模式"

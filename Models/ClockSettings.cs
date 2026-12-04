@@ -39,9 +39,17 @@ public class ClockSettings
     /// <summary>手势点阵的显示尺寸（像素，120~300）。</summary>
     public double GesturePadSize { get; set; } = 180;
 
+    /// <summary>时钟上显示的课程信息文本模板（支持 {科目名称/课间名称} 与 {HH:MM} 变量）。</summary>
+    public string ScheduleTextTemplate { get; set; } = "现在是{科目名称/课间名称}时间，将于{HH:MM}结束";
+
     /// <summary>进入全屏后是否隐藏顶部主界面。</summary>
     public bool HideTopBar { get; set; } = true;
 
+    /// <summary>是否在表盘上方显示说明文字区域（需先隐藏主界面，否则主界面自己就有信息）。</summary>
+    public bool ShowStatusText { get; set; } = true;
+
+    /// <summary>是否在时钟上显示 ClassIsland 提醒（上下课/天气/集控等，需先开启说明文字区域）。</summary>
+    public bool ShowNotifications { get; set; } = true;
     /// <summary>是否隐藏右下角按钮（隐藏后仅可通过键盘退出）。</summary>
     public bool HideButtons { get; set; } = false;
 

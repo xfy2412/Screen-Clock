@@ -10,7 +10,7 @@
     </PropertyGroup>
 
     <PropertyGroup>
-        <ClassIslandPluginSdkVersion>1.7.106.2-dev-v2</ClassIslandPluginSdkVersion>
+        <ClassIslandPluginSdkVersion>2.0.3.1</ClassIslandPluginSdkVersion>
     </PropertyGroup>
 
     <ItemGroup>

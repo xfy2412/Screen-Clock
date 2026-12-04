@@ -40,6 +40,25 @@
                        HorizontalAlignment="Center"
                        VerticalAlignment="Top"
                        Margin="0 32 0 0"/>
+            <!-- 课程信息文本与当前时间段进度（时钟上方，小窗不显示） -->
+            <StackPanel x:Name="SchedulePanel"
+                        Grid.Row="0"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Spacing="8"
+                        Margin="0 0 0 16"
+                        IsVisible="False">
+                <TextBlock x:Name="ScheduleText"
+                           FontSize="28"
+                           Foreground="#CCCCCC"
+                           HorizontalAlignment="Center"/>
+                <ProgressBar x:Name="ScheduleProgress"
+                             Width="320"
+                             Height="6"
+                             Minimum="0"
+                             Maximum="100"
+                             HorizontalAlignment="Center"/>
+            </StackPanel>
             <StackPanel x:Name="ButtonBar"
                         Grid.Row="2"
                         Orientation="Horizontal"
@@ -76,6 +95,39 @@
                                        Grid.Row="0"
                                        Grid.RowSpan="3"
                                        IsVisible="False"/>
+            <!-- 官方提醒：直接显示在课程信息位置（无顶部横条），正文带倒计时进度 -->
+            <StackPanel x:Name="NotificationPanel"
+                        Grid.Row="0"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Spacing="12"
+                        Margin="0 0 0 16"
+                        IsVisible="False"
+                        Opacity="0">
+                <StackPanel.Transitions>
+                    <Transitions>
+                        <DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
+                    </Transitions>
+                </StackPanel.Transitions>
+                <LayoutTransformControl x:Name="OverlayScaler"
+                                        HorizontalAlignment="Center">
+                    <LayoutTransformControl.LayoutTransform>
+                        <ScaleTransform ScaleX="1.6" ScaleY="1.6"/>
+                    </LayoutTransformControl.LayoutTransform>
+                    <ContentPresenter x:Name="OverlayPresenter" TextElement.Foreground="#F5F5F5"/>
+                </LayoutTransformControl>
+                <ProgressBar x:Name="NotificationProgress"
+                             Width="480"
+                             Height="8"
+                             Minimum="0"
+                             Maximum="1"
+                             HorizontalAlignment="Center"/>
+            </StackPanel>
+            <!-- 通知涟漪：上下课/课间时从屏幕中心扩散到全屏（仿官方 RippleEffect） -->
+            <controls:RippleControl x:Name="NotificationRipple"
+                                    Grid.Row="0"
+                                    Grid.RowSpan="3"
+                                    IsHitTestVisible="False"/>
         </Grid>
     </Border>
 </Window>

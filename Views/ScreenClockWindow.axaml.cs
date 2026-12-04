@@ -1,15 +1,22 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Markup.Xaml.Templates;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using ClassIsland.Core.Abstractions;
 using ClassIsland.Core.Abstractions.Services;
+using ClassIsland.Core.Models.Notification;
 using ClassIsland.Shared;
+using ClassIsland.Shared.Enums;
+using ClassIsland.Shared.Models.Profile;
 using Screen_Clock.Controls;
 using Screen_Clock.Models;
 using Screen_Clock.Services;
@@ -20,12 +27,23 @@ namespace Screen_Clock.Views;
 /// 覆盖全屏的时钟窗口：黑色底、圆形指针钟、等宽字符文本时钟、右下角最小化/关闭按钮。
 /// 最小化会把界面缩成始终置顶的小窗，可拖动、双击还原。
 /// </summary>
-public partial class ScreenClockWindow : Window
+public partial class ScreenClockWindow : Window, INotificationConsumer
 {
     private const double MiniWidth = 420;
     private const double MiniHeight = 320;
 
+    /// <summary>
+    /// 提醒消费者优先级。主界面提醒行用 -1，时钟要更低才能在全屏时优先接管官方提醒。
+    /// </summary>
+    private const int NotificationConsumerPriority = -2;
+
     private readonly DispatcherTimer _dialTimer;
+    private readonly Queue<NotificationPlayingTicket> _notificationQueue = new();
+    private readonly List<NotificationPlayingTicket> _playingTickets = [];
+
+    private INotificationHostService? _notificationHost;
+    private bool _isNotificationPlaying;
+    private NotificationRequest? _progressRequest;
     private int _lastTextSecond = -1;
     private bool _isMiniMode;
     private bool _isTransitioning;
@@ -101,7 +119,14 @@ public partial class ScreenClockWindow : Window
         {
             var now = GetNow();
             Dial.Now = now;
+            Dial.Target = GetNextLessonTarget(now);
             Dial.InvalidateVisual();
+            if (_progressRequest is { } progressRequest)
+            {
+                // 正文提醒的倒计时进度：官方 LeftProgress 由提醒后台服务按秒刷新。
+                NotificationProgress.Value = Math.Clamp(progressRequest.LeftProgress, 0, 1);
+            }
+
             if (now.Second != _lastTextSecond)
             {
                 _lastTextSecond = now.Second;
@@ -113,17 +138,310 @@ public partial class ScreenClockWindow : Window
         UpdateText();
     }
 
+    /// <summary>下一个上课/下课时间点：上课中取下一课间（下课），否则取下一节课开始。</summary>
+    private static DateTime? GetNextLessonTarget(DateTime now)
+    {
+        var lessons = IAppHost.TryGetService<ILessonsService>();
+        if (lessons == null)
+        {
+            return null;
+        }
+
+        var item = lessons.CurrentState == TimeState.OnClass
+            ? lessons.NextBreakingTimeLayoutItem
+            : lessons.NextClassTimeLayoutItem;
+        if (item is null || item == TimeLayoutItem.Empty || item.StartTime == TimeSpan.Zero)
+        {
+            return null;
+        }
+
+        var target = now.Date + item.StartTime;
+        if (target <= now)
+        {
+            target = target.AddDays(1);
+        }
+
+        return target;
+    }
+
     private void OnOpened(object? sender, EventArgs e)
     {
         // 铺满主屏并置顶，确保盖住任务栏。
         NativeFullscreen.Apply(this);
         // 打开时淡入（初始 Opacity 为 0，这里触发过渡）。
         RootBorder.Opacity = 1;
+
+        // 接管官方提醒管道：主界面被隐藏期间，上下课/天气/集控等提醒都在时钟上显示。
+        if (IsNotificationDisplayEnabled)
+        {
+            AttachNotifications();
+        }
+
+        if (!ClockSettings.Current.HideTopBar)
+        {
+            // 主界面保持可见时，要把它重新提到时钟上面（置顶层已由主界面自己决定）。
+            ScheduleMainWindowTopmostRefresh();
+        }
     }
+
+    /// <summary>
+    /// 让主界面重新确认一次置顶。
+    /// 主界面只在自己发生窗口层级变化（WM_WINDOWPOSCHANGED）时才重新置顶；全屏时钟以 Topmost 窗口出现
+    /// 不属于主界面的层级变化，所以主界面会被时钟盖住（表现为“没隐藏主界面却看不到”）。
+    /// 这里直接调用主窗口自己的层级检查逻辑，它内部会按「窗口层级=置顶」的设置决定是否重新置顶。
+    /// </summary>
+    private static void RefreshMainWindowTopmost()
+    {
+        try
+        {
+            var services = IAppHost.Host?.Services;
+            var mainWindowType = Type.GetType("ClassIsland.MainWindow, ClassIsland");
+            if (services is null || mainWindowType is null)
+            {
+                return;
+            }
+
+            var mainWindow = services.GetService(mainWindowType);
+            mainWindowType
+                .GetMethod("ReCheckTopmostState", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.Invoke(mainWindow, null);
+        }
+        catch (Exception)
+        {
+            // 主界面置顶刷新失败不影响时钟本身。
+        }
+    }
+
+    /// <summary>等时钟窗口先完成 Topmost 生效，再刷新主界面置顶。</summary>
+    private static void ScheduleMainWindowTopmostRefresh()
+    {
+        DispatcherTimer.RunOnce(RefreshMainWindowTopmost, TimeSpan.FromMilliseconds(150));
+    }
+
+    #region 官方提醒消费
+
+    /// <summary>待播放的提醒数量（提醒主机据此决定是否继续推送）。</summary>
+    public int QueuedNotificationCount => _notificationQueue.Count;
+
+    /// <summary>
+    /// 只在小窗以外的全屏时钟上接管提醒；正在播放时暂不接收（与主界面提醒行一致，
+    /// 由提醒主机排队，播完再 Pull）。
+    /// </summary>
+    public bool AcceptsNotificationRequests =>
+        !_isMiniMode && !_isClosing && !_isNotificationPlaying && IsVisible &&
+        _notificationHost is not null && IsNotificationDisplayEnabled;
+
+    /// <summary>说明文字区域的显示条件：主界面必须被隐藏，否则主界面自己就有信息。</summary>
+    private static bool IsStatusTextEnabled =>
+        ClockSettings.Current.HideTopBar && ClockSettings.Current.ShowStatusText;
+
+    /// <summary>课程信息文本的显示条件：说明文字区域开着且模板非空。</summary>
+    private static bool IsScheduleTextEnabled =>
+        IsStatusTextEnabled && !string.IsNullOrWhiteSpace(ClockSettings.Current.ScheduleTextTemplate);
+
+    /// <summary>是否需要在时钟上显示提醒：依赖说明文字区域开着（与课程信息文本同级）。</summary>
+    private static bool IsNotificationDisplayEnabled =>
+        IsStatusTextEnabled && ClockSettings.Current.ShowNotifications;
+
+    public void ReceiveNotifications(IReadOnlyList<NotificationPlayingTicket> notificationRequests)
+    {
+        foreach (var ticket in notificationRequests)
+        {
+            _notificationQueue.Enqueue(ticket);
+            _playingTickets.Add(ticket);
+        }
+
+        _ = ProcessNotificationQueueAsync();
+    }
+
+    private void AttachNotifications()
+    {
+        if (_notificationHost is not null)
+        {
+            return;
+        }
+
+        _notificationHost = IAppHost.TryGetService<INotificationHostService>();
+        _notificationHost?.RegisterNotificationConsumer(this, NotificationConsumerPriority);
+    }
+
+    /// <summary>注销消费者；正在播放的提醒退回提醒主机，由其它消费者接手。</summary>
+    private void DetachNotifications()
+    {
+        _notificationHost?.UnregisterNotificationConsumer(this);
+        _notificationHost = null;
+
+        foreach (var ticket in _playingTickets)
+        {
+            ticket.Cancel();
+        }
+
+        _playingTickets.Clear();
+        _notificationQueue.Clear();
+        HideNotificationVisuals();
+    }
+
+    private async Task ProcessNotificationQueueAsync()
+    {
+        if (_isNotificationPlaying)
+        {
+            return;
+        }
+
+        _isNotificationPlaying = true;
+        try
+        {
+            while (_notificationQueue.Count > 0)
+            {
+                var ticket = _notificationQueue.Dequeue();
+                try
+                {
+                    await PlayTicketAsync(ticket);
+                }
+                catch (OperationCanceledException)
+                {
+                    // 提醒被取消（关闭时钟/进入小窗），由提醒主机重新派发。
+                }
+                finally
+                {
+                    _playingTickets.Remove(ticket);
+                    HideNotificationVisuals();
+                }
+
+                if (_isClosing)
+                {
+                    break;
+                }
+
+                var next = _notificationHost?.PullNotificationRequests();
+                if (next is null)
+                {
+                    continue;
+                }
+
+                foreach (var item in next)
+                {
+                    _notificationQueue.Enqueue(item);
+                    _playingTickets.Add(item);
+                }
+            }
+        }
+        finally
+        {
+            _isNotificationPlaying = false;
+            HideNotificationVisuals();
+            UpdateScheduleText();
+        }
+    }
+
+    /// <summary>
+    /// 播放一张提醒票证：遮罩 → 正文，时长、语音与音效由官方票证负责。
+    /// 时钟上不画顶部横条，两部分内容都显示在课程信息的位置。
+    /// </summary>
+    private async Task PlayTicketAsync(NotificationPlayingTicket ticket)
+    {
+        var request = ticket.Request;
+
+        if (request.MaskContent.Duration > TimeSpan.Zero)
+        {
+            var mask = request.MaskContent;
+            PreProcessContent(mask);
+            ShowNotificationContent(mask, null);
+            PlayRipple(mask, ticket.Settings.IsNotificationEffectEnabled);
+            await ticket.ProcessMask();
+            await HideNotificationContentAsync();
+        }
+
+        if (request.OverlayContent is { } overlay && overlay.Duration > TimeSpan.Zero)
+        {
+            PreProcessContent(overlay);
+            ShowNotificationContent(overlay, request);
+            await ticket.ProcessOverlay();
+            await HideNotificationContentAsync();
+        }
+    }
+
+    /// <summary>内容模板与主界面提醒行一致：把资源键解析成当前主题里的 DataTemplate。</summary>
+    private void PreProcessContent(NotificationContent content)
+    {
+        if (content.ContentTemplateResourceKey is { } key && this.TryFindResource(key, out var template))
+        {
+            content.ContentTemplate = template as DataTemplate;
+        }
+    }
+
+    private void PlayRipple(NotificationContent mask, bool effectEnabled)
+    {
+        if (!effectEnabled || !IsGlobalNotificationEffectAllowed())
+        {
+            return;
+        }
+
+        if (mask.Color is { } color)
+        {
+            NotificationRipple.Fill = color;
+        }
+
+        NotificationRipple.Trigger();
+    }
+
+    /// <summary>在课程信息位置显示一段提醒内容；request 不为 null 时同时显示倒计时进度。</summary>
+    private void ShowNotificationContent(NotificationContent content, NotificationRequest? request)
+    {
+        SchedulePanel.IsVisible = false;
+        OverlayPresenter.Content = content.Content;
+        OverlayPresenter.ContentTemplate = content.ContentTemplate;
+        NotificationProgress.IsVisible = request is not null;
+        NotificationProgress.Value = request is null ? 0 : Math.Clamp(request.LeftProgress, 0, 1);
+        _progressRequest = request;
+        NotificationPanel.IsVisible = true;
+        NotificationPanel.Opacity = 1;
+    }
+
+    private async Task HideNotificationContentAsync()
+    {
+        NotificationPanel.Opacity = 0;
+        await Task.Delay(200);
+        NotificationPanel.IsVisible = false;
+        _progressRequest = null;
+        OverlayPresenter.Content = null;
+    }
+
+    private void HideNotificationVisuals()
+    {
+        NotificationPanel.IsVisible = false;
+        NotificationPanel.Opacity = 0;
+        OverlayPresenter.Content = null;
+        _progressRequest = null;
+    }
+
+    /// <summary>主程序设置「允许提醒效果」；读不到时按允许处理。</summary>
+    private static bool IsGlobalNotificationEffectAllowed()
+    {
+        try
+        {
+            var service = FindSettingsService();
+            if (service is null)
+            {
+                return true;
+            }
+
+            var settings = service.Value.ServiceType.GetProperty("Settings")?.GetValue(service.Value.Service);
+            return settings?.GetType().GetProperty("AllowNotificationEffect")?.GetValue(settings) as bool? ?? true;
+        }
+        catch (Exception)
+        {
+            return true;
+        }
+    }
+
+    #endregion
 
     private void OnClosed(object? sender, EventArgs e)
     {
         _dialTimer.Stop();
+        DetachNotifications();
+
         // 恢复打开前的可见性，不根据设置项盲目改值。
         if (_originalMainWindowVisible is { } original)
         {
@@ -245,6 +563,16 @@ public partial class ScreenClockWindow : Window
         }
 
         _isMiniMode = !_isMiniMode;
+        // 小窗模式下交还提醒：主界面此时已恢复可见，提醒回到主界面提醒行。
+        if (_isMiniMode)
+        {
+            DetachNotifications();
+        }
+        else
+        {
+            AttachNotifications();
+        }
+
         ApplyMiniState();
     }
 
@@ -272,7 +600,21 @@ public partial class ScreenClockWindow : Window
         else
         {
             SetMainWindowVisible(_originalMainWindowVisible ?? true);
+            // 从隐藏切回显示时，主界面同样需要重新置顶才能盖住时钟。
+            ScheduleMainWindowTopmostRefresh();
         }
+
+        // 设置链变化时同步提醒接管状态与说明文字。
+        if (!_isMiniMode && IsNotificationDisplayEnabled)
+        {
+            AttachNotifications();
+        }
+        else
+        {
+            DetachNotifications();
+        }
+
+        UpdateScheduleText();
     }
 
     /// <summary>
@@ -357,8 +699,7 @@ public partial class ScreenClockWindow : Window
             RootGrid.RowDefinitions[0].Height = new GridLength(0);
             RootGrid.RowDefinitions[1].Height = new GridLength(0);
             RootGrid.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
-            Dial.IsVisible = false;
-            TextClock.FontSize = 40 * miniScale;
+            Dial.IsVisible = false;            TextClock.FontSize = 40 * miniScale;
             TextClock.VerticalAlignment = VerticalAlignment.Center;
             TextClock.Margin = new Thickness(0);
             ButtonBar.Margin = new Thickness(0, 0, 8 * miniScale, 8 * miniScale);
@@ -406,6 +747,50 @@ public partial class ScreenClockWindow : Window
         TextClock.Text = ClockSettings.Current.ShowSeconds
             ? now.ToString("HH:mm:ss")
             : now.ToString("HH:mm");
+        UpdateScheduleText();
+    }
+
+    /// <summary>根据课程状态填充课程信息文本与当前时间段进度（小窗/提醒播放期间不显示）。</summary>
+    private void UpdateScheduleText()
+    {
+        if (_isMiniMode || _isNotificationPlaying || !IsScheduleTextEnabled)
+        {
+            SchedulePanel.IsVisible = false;
+            return;
+        }
+
+        var template = ClockSettings.Current.ScheduleTextTemplate;
+        if (string.IsNullOrWhiteSpace(template))
+        {
+            SchedulePanel.IsVisible = false;
+            return;
+        }
+
+        var lessons = IAppHost.TryGetService<ILessonsService>();
+        if (lessons is null ||
+            lessons.CurrentTimeLayoutItem == TimeLayoutItem.Empty ||
+            !lessons.IsLessonConfirmed)
+        {
+            SchedulePanel.IsVisible = false;
+            return;
+        }
+
+        var item = lessons.CurrentTimeLayoutItem;
+        var name = lessons.CurrentSubject?.Name ?? "暂无课程";
+        var endText = $"{item.EndTime.Hours:00}:{item.EndTime.Minutes:00}";
+        ScheduleText.Text = template
+            .Replace("{科目名称/课间名称}", name)
+            .Replace("{HH:MM}", endText);
+
+        // 当前时间段总进度
+        var now = GetNow().TimeOfDay;
+        var lapsed = (now - item.StartTime).TotalSeconds;
+        var total = (item.EndTime - item.StartTime).TotalSeconds;
+        ScheduleProgress.Value = total > 0
+            ? Math.Clamp(lapsed / total * 100, 0, 100)
+            : 0;
+
+        SchedulePanel.IsVisible = true;
     }
 
     /// <summary>当前时间：按设置使用 ClassIsland 的精确时间服务或系统时间。</summary>
