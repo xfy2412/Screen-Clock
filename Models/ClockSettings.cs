@@ -28,7 +28,7 @@ public class ClockSettings
     public double MiniScale { get; set; } = 1.0;
 
     /// <summary>是否使用 ClassIsland 的精确时间服务（NTP 同步）；关闭则使用系统时间。</summary>
-    public bool UseClassIslandTime { get; set; } = false;
+    public bool UseClassIslandTime { get; set; } = true;
 
     /// <summary>行动与行动组的图标 glyph（FluentIcon 格式，默认时钟图标 E4C4）。</summary>
     public string ActionIconGlyph { get; set; } = "\ue4c4";
@@ -36,8 +36,8 @@ public class ClockSettings
     /// <summary>本次启动的全屏时钟在关闭/最小化前是否验证手势密码。</summary>
     public bool VerifyOnClose { get; set; } = false;
 
-    /// <summary>手势点阵的显示尺寸（像素，120~300）。</summary>
-    public double GesturePadSize { get; set; } = 180;
+    /// <summary>手势点阵的显示尺寸（像素，60~300）。</summary>
+    public double GesturePadSize { get; set; } = 60;
 
     /// <summary>时钟上显示的课程信息文本模板（支持 {科目名称/课间名称} 与 {HH:MM} 变量）。</summary>
     public string ScheduleTextTemplate { get; set; } = "现在是{科目名称/课间名称}时间，将于{HH:MM}结束";
