@@ -62,9 +62,9 @@
                     <ToggleSwitch x:Name="HideTopBarBox" IsChecked="True"/>
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
-            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE4CC;}"
-                                       Header="隐藏右下角按钮"
-                                       Description="隐藏后仅可通过键盘退出（Esc）。">
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE7B3;}"
+                                       Header="沉浸模式"
+                                       Description="隐藏右下角按钮；长按右下角会浮现关闭/最小化交互（也可按 Esc 直接退出）。">
                 <controls:SettingsExpander.Footer>
                     <ToggleSwitch x:Name="HideButtonsBox"/>
                 </controls:SettingsExpander.Footer>

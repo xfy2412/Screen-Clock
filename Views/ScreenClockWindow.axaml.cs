@@ -43,7 +43,11 @@ public partial class ScreenClockWindow : Window
         var settings = ClockSettings.Current;
         Dial.ShowSeconds = settings.ShowSeconds;
         Dial.SmoothSeconds = settings.SmoothRotation;
-        ButtonBar.IsVisible = !settings.HideButtons;
+        // 小窗始终保留按钮（拖动小窗与长按手势会冲突），全屏时按设置隐藏。
+        ButtonBar.IsVisible = _isMiniMode || !settings.HideButtons;
+        ImmersiveOverlay.IsVisible = !_isMiniMode && settings.HideButtons;
+        // 手势保护启用后，小窗只保留「还原」，隐藏「关闭」（关闭只能先还原回全屏）。
+        CloseButton.IsVisible = !(_isMiniMode && settings.VerifyOnClose && GestureStore.IsSet);
 
         // 记录主界面原始可见性；按设置项决定是否隐藏，关闭时恢复原值。
         _originalMainWindowVisible = GetMainWindowVisible();
@@ -52,9 +56,31 @@ public partial class ScreenClockWindow : Window
             SetMainWindowVisible(false);
         }
 
-        MinimizeButton.Click += (_, _) => VerifyOrRun(ToggleMini);
+        MinimizeButton.Click += (_, _) =>
+        {
+            // 全屏→小窗（最小化）需要验证；小窗→全屏（还原）不需要。
+            if (_isMiniMode)
+            {
+                ToggleMini();
+            }
+            else
+            {
+                VerifyOrRun(ToggleMini);
+            }
+        };
         CloseButton.Click += (_, _) => VerifyOrRun(AnimateClose);
         GesturePad.Completed += OnGestureCompleted;
+        ImmersiveOverlay.Triggered += action =>
+        {
+            if (action == ImmersiveAction.Close)
+            {
+                VerifyOrRun(AnimateClose);
+            }
+            else
+            {
+                VerifyOrRun(ToggleMini);
+            }
+        };
         KeyDown += OnKeyDown;
         Activated += (_, _) =>
         {
@@ -136,6 +162,8 @@ public partial class ScreenClockWindow : Window
     private void ShowGestureOverlay()
     {
         _verifying = true;
+        // 沉浸模式下长按区与验证点阵重叠，验证期间隐藏长按区。
+        ImmersiveOverlay.IsVisible = false;
         var size = Math.Clamp(ClockSettings.Current.GesturePadSize, 60, 300);
         GesturePad.Width = size;
         GesturePad.Height = size;
@@ -226,7 +254,11 @@ public partial class ScreenClockWindow : Window
         var settings = ClockSettings.Current;
         Dial.ShowSeconds = settings.ShowSeconds;
         Dial.SmoothSeconds = settings.SmoothRotation;
-        ButtonBar.IsVisible = !settings.HideButtons;
+        // 小窗始终保留按钮（拖动小窗与长按手势会冲突），全屏时按设置隐藏。
+        ButtonBar.IsVisible = _isMiniMode || !settings.HideButtons;
+        ImmersiveOverlay.IsVisible = !_isMiniMode && settings.HideButtons;
+        // 手势保护启用后，小窗只保留「还原」，隐藏「关闭」（关闭只能先还原回全屏）。
+        CloseButton.IsVisible = !(_isMiniMode && settings.VerifyOnClose && GestureStore.IsSet);
 
         if (_isMiniMode)
         {
@@ -282,6 +314,7 @@ public partial class ScreenClockWindow : Window
                 MinimizeButton.Content = "最小化";
                 WindowState = WindowState.FullScreen;
                 NativeFullscreen.Apply(this);
+                TextClock.IsHitTestVisible = true;
 
                 if (settings.HideTopBar)
                 {
@@ -295,6 +328,9 @@ public partial class ScreenClockWindow : Window
 
             // 淡入（主界面淡入后续还会使用，保留过渡动画）。
             RootBorder.Opacity = 1;
+
+            // 小窗/全屏切换后重新应用按钮与沉浸模式的可见性。
+            ApplySettings();
         }
         finally
         {
@@ -340,6 +376,9 @@ public partial class ScreenClockWindow : Window
             TextClock.Margin = new Thickness(0, 8 * miniScale, 0, 0);
             ButtonBar.Margin = new Thickness(0, 0, 32 * miniScale, 32 * miniScale);
         }
+
+        // 小窗文本不拦截指针，任何位置（含文本上）都能拖动窗口。
+        TextClock.IsHitTestVisible = false;
 
         if (Screens.Primary is { } screen)
         {
