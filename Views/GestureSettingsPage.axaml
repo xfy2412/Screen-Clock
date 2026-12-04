@@ -1,0 +1,47 @@
+<ci:SettingsPageBase x:Class="Screen_Clock.Views.GestureSettingsPage"
+                     xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:controls="using:FluentAvalonia.UI.Controls"
+                     xmlns:controls1="clr-namespace:ClassIsland.Core.Controls;assembly=ClassIsland.Core"
+                     xmlns:ci="http://classisland.tech/schemas/xaml/core">
+    <ScrollViewer>
+        <StackPanel Classes="settings-container animated-intro">
+            <Button x:Name="BackButton"
+                    HorizontalAlignment="Left"
+                    Margin="0 0 0 8"
+                    Classes="subtle">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <controls1:IconText Glyph="&#xE72B;" Margin="0"/>
+                    <TextBlock Text="返回" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Button>
+
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE8E8;}"
+                                       Header="手势密码"
+                                       Description="用于在关闭全屏时钟前验证身份，防止他人随意关闭或最小化时钟。">
+                <controls:SettingsExpander.Footer>
+                    <TextBlock x:Name="StatusText" VerticalAlignment="Center"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xEF4E;}"
+                                       Header="关闭时钟时验证手势密码"
+                                       Description="开启后，关闭或最小化全屏时钟前需要绘制手势密码。">
+                <controls:SettingsExpander.Footer>
+                    <ToggleSwitch x:Name="VerifyOnCloseSwitch"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE8E8;}"
+                                       Header="管理手势密码"
+                                       Description="设置、修改或移除手势密码；修改与移除需要先验证旧手势。">
+                <controls:SettingsExpander.Footer>
+                    <StackPanel x:Name="ManageButtons"
+                                Orientation="Horizontal"
+                                Spacing="8"
+                                VerticalAlignment="Center"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+        </StackPanel>
+    </ScrollViewer>
+</ci:SettingsPageBase>

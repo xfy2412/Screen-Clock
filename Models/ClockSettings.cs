@@ -33,6 +33,12 @@ public class ClockSettings
     /// <summary>行动与行动组的图标 glyph（FluentIcon 格式，默认时钟图标 E4C4）。</summary>
     public string ActionIconGlyph { get; set; } = "\ue4c4";
 
+    /// <summary>本次启动的全屏时钟在关闭/最小化前是否验证手势密码。</summary>
+    public bool VerifyOnClose { get; set; } = false;
+
+    /// <summary>手势点阵的显示尺寸（像素，120~300）。</summary>
+    public double GesturePadSize { get; set; } = 180;
+
     /// <summary>进入全屏后是否隐藏顶部主界面。</summary>
     public bool HideTopBar { get; set; } = true;
 

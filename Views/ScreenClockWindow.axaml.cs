@@ -4,11 +4,13 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using ClassIsland.Core.Abstractions.Services;
 using ClassIsland.Shared;
+using Screen_Clock.Controls;
 using Screen_Clock.Models;
 using Screen_Clock.Services;
 
@@ -28,6 +30,8 @@ public partial class ScreenClockWindow : Window
     private bool _isMiniMode;
     private bool _isTransitioning;
     private bool _isClosing;
+    private bool _verifying;
+    private Action? _pendingAction;
 
     /// <summary>打开时钟时记录的主界面可见性，关闭时原样恢复，避免改掉用户的设置。</summary>
     private bool? _originalMainWindowVisible;
@@ -48,9 +52,17 @@ public partial class ScreenClockWindow : Window
             SetMainWindowVisible(false);
         }
 
-        MinimizeButton.Click += (_, _) => ToggleMini();
-        CloseButton.Click += (_, _) => AnimateClose();
+        MinimizeButton.Click += (_, _) => VerifyOrRun(ToggleMini);
+        CloseButton.Click += (_, _) => VerifyOrRun(AnimateClose);
+        GesturePad.Completed += OnGestureCompleted;
         KeyDown += OnKeyDown;
+        Activated += (_, _) =>
+        {
+            if (_verifying)
+            {
+                GesturePad.Focus();
+            }
+        };
         Opened += OnOpened;
         Closed += OnClosed;
         PointerPressed += OnPointerPressed;
@@ -95,11 +107,66 @@ public partial class ScreenClockWindow : Window
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        // 数字/退格/回车由点阵控件内部处理；这里只处理直接退出。
         if (e.Key == Key.Escape)
         {
             AnimateClose();
             e.Handled = true;
         }
+    }
+
+    /// <summary>需要验证时先弹出手势面板，验证通过后执行动作。</summary>
+    private void VerifyOrRun(Action action)
+    {
+        if (_verifying || _isTransitioning || _isClosing)
+        {
+            return;
+        }
+
+        if (ClockSettings.Current.VerifyOnClose && GestureStore.IsSet)
+        {
+            _pendingAction = action;
+            ShowGestureOverlay();
+            return;
+        }
+
+        action();
+    }
+
+    private void ShowGestureOverlay()
+    {
+        _verifying = true;
+        var size = Math.Clamp(ClockSettings.Current.GesturePadSize, 60, 300);
+        GesturePad.Width = size;
+        GesturePad.Height = size;
+        GesturePad.Reset();
+        GestureHint.Text = "请绘制手势";
+        GestureHint.Foreground = Brushes.White;
+        GestureOverlay.IsVisible = true;
+        GesturePad.Focus();
+    }
+
+    private void OnGestureCompleted(string pattern)
+    {
+        if (!_verifying)
+        {
+            return;
+        }
+
+        if (pattern == GestureStore.Pattern)
+        {
+            _verifying = false;
+            GestureOverlay.IsVisible = false;
+            var action = _pendingAction;
+            _pendingAction = null;
+            action?.Invoke();
+            return;
+        }
+
+        GestureHint.Text = "手势错误，请重试";
+        GestureHint.Foreground = Brushes.OrangeRed;
+        GesturePad.PlayError();
+        GesturePad.Reset();
     }
 
     /// <summary>淡出后关闭窗口（打开/关闭都带过渡动画）。</summary>

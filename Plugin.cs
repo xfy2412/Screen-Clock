@@ -18,6 +18,7 @@ public class Plugin : PluginBase
     public override void Initialize(HostBuilderContext context, IServiceCollection services)
     {
         ClockSettings.Initialize(PluginConfigFolder);
+        GestureStore.Initialize(PluginConfigFolder);
 
         // 预先注册带图标的「全屏时钟」行动组；AddAction 会自动复用它。
         var iconGlyph = ClockSettings.Current.ActionIconGlyph;
@@ -28,6 +29,7 @@ public class Plugin : PluginBase
 
         services.AddAction<OpenScreenClockAction>();
         services.AddSettingsPage<ClockSettingsPage>();
+        services.AddSettingsPage<GestureSettingsPage>();
 
         ApplyActionIcon(iconGlyph);
     }
