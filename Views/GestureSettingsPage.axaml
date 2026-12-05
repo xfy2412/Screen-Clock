@@ -32,6 +32,14 @@
                 </controls:SettingsExpander.Footer>
             </controls:SettingsExpander>
 
+            <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE72E;}"
+                                       Header="考务页需要手势验证"
+                                       Description="开启后，进入考务页前需要绘制手势密码；未设置手势时不生效。">
+                <controls:SettingsExpander.Footer>
+                    <ToggleSwitch x:Name="ProtectExamPageSwitch"/>
+                </controls:SettingsExpander.Footer>
+            </controls:SettingsExpander>
+
             <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE8E8;}"
                                        Header="管理手势密码"
                                        Description="设置、修改或移除手势密码；修改与移除需要先验证旧手势。">

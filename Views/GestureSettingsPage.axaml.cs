@@ -30,6 +30,13 @@ public partial class GestureSettingsPage : SettingsPageBase
             ClockSettings.Current.Save();
         };
 
+        ProtectExamPageSwitch.IsChecked = ClockSettings.Current.ProtectExamPage;
+        ProtectExamPageSwitch.IsCheckedChanged += (_, _) =>
+        {
+            ClockSettings.Current.ProtectExamPage = ProtectExamPageSwitch.IsChecked == true;
+            ClockSettings.Current.Save();
+        };
+
         RefreshManage();
     }
 

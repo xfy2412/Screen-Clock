@@ -50,6 +50,9 @@ public class ClockSettings
 
     /// <summary>是否在时钟上显示 ClassIsland 提醒（上下课/天气/集控等，需先开启说明文字区域）。</summary>
     public bool ShowNotifications { get; set; } = true;
+
+    /// <summary>进入考务页是否需要手势验证（在设置手势后生效）。</summary>
+    public bool ProtectExamPage { get; set; } = true;
     /// <summary>是否隐藏右下角按钮（隐藏后仅可通过键盘退出）。</summary>
     public bool HideButtons { get; set; } = false;
 

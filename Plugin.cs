@@ -19,6 +19,7 @@ public class Plugin : PluginBase
     {
         ClockSettings.Initialize(PluginConfigFolder);
         GestureStore.Initialize(PluginConfigFolder);
+        ExamStore.Initialize(PluginConfigFolder);
 
         // 预先注册带图标的「全屏时钟」行动组；AddAction 会自动复用它。
         var iconGlyph = ClockSettings.Current.ActionIconGlyph;
@@ -28,7 +29,10 @@ public class Plugin : PluginBase
         }
 
         services.AddAction<OpenScreenClockAction>();
+        // 设置页归入「全屏时钟」导航分组：主设置 / 考务。
+        services.AddSettingsPageGroup("screenclock.group", "\ue4c4", "全屏时钟");
         services.AddSettingsPage<ClockSettingsPage>();
+        services.AddSettingsPage<ExamSettingsPage>();
         services.AddSettingsPage<GestureSettingsPage>();
 
         ApplyActionIcon(iconGlyph);

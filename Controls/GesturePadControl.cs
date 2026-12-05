@@ -142,6 +142,22 @@ public class GesturePadControl : Grid
         timer.Start();
     }
 
+    /// <summary>把主键盘数字与小键盘数字映射到 1-9；其它按键返回 null。</summary>
+    private static int? DigitFromKey(Key key)
+    {
+        if (key is >= Key.D1 and <= Key.D9)
+        {
+            return (int)key - (int)Key.D0;
+        }
+
+        if (key is >= Key.NumPad1 and <= Key.NumPad9)
+        {
+            return (int)key - (int)Key.NumPad0;
+        }
+
+        return null;
+    }
+
     /// <summary>点阵控件自身的键盘处理（数字/退格/回车、Shift 跟踪），不依赖窗口焦点。</summary>
     private void OnPadKeyDown(object? sender, KeyEventArgs e)
     {
@@ -153,10 +169,10 @@ public class GesturePadControl : Grid
             return;
         }
 
-        if (e.Key >= Key.D1 && e.Key <= Key.D9)
+        if (DigitFromKey(e.Key) is { } digit)
         {
             ShowSelection = _shiftHeld;
-            InputDigit((int)e.Key - (int)Key.D0, _shiftHeld);
+            InputDigit(digit, _shiftHeld);
             e.Handled = true;
         }
         else if (e.Key == Key.Back)
@@ -165,7 +181,7 @@ public class GesturePadControl : Grid
             RemoveLast(_shiftHeld);
             e.Handled = true;
         }
-        else if (e.Key == Key.Enter)
+        else if (e.Key is Key.Enter or Key.Return)
         {
             Confirm();
             e.Handled = true;

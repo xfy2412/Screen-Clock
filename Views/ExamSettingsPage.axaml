@@ -1,0 +1,193 @@
+<ci:SettingsPageBase x:Class="Screen_Clock.Views.ExamSettingsPage"
+                     xmlns="https://github.com/avaloniaui"
+                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:controls="using:FluentAvalonia.UI.Controls"
+                     xmlns:controls1="clr-namespace:ClassIsland.Core.Controls;assembly=ClassIsland.Core"
+                     xmlns:ci="http://classisland.tech/schemas/xaml/core">
+    <Grid>
+        <!-- 列表视图：考试项目 -->
+        <ScrollViewer x:Name="ListScroll" IsVisible="False" RenderTransform="translateX(0px)">
+            <ScrollViewer.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2"/>
+                </Transitions>
+            </ScrollViewer.Transitions>
+            <StackPanel Classes="settings-container animated-intro">
+                <controls1:IconText Glyph="&#xE4C4;" Text="考务" Margin="0 0 0 4"/>
+
+                <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE5F0;}"
+                                           IsExpanded="True" Header="考试项目"
+                                           Description="每次考试一个项目：考场号、日期安排与科目顺序都在项目里。">
+                    <controls:SettingsExpander.Footer>
+                        <Button x:Name="NewProjectButton" Content="新建考试"/>
+                    </controls:SettingsExpander.Footer>
+                    <StackPanel x:Name="ProjectListHost" Spacing="4" Margin="0 6 0 0"/>
+                </controls:SettingsExpander>
+
+                <controls1:IconText Glyph="&#xE8D2;" Text="全局资源" Margin="0 8 0 2"/>
+
+                <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE532;}"
+                                           IsExpanded="True" Header="科目库"
+                                           Description="科目名与简称全局共享；具体考哪些、按什么顺序由各考试项目决定。">
+                    <StackPanel Spacing="8" Margin="0 6 0 0">
+                        <WrapPanel x:Name="SubjectChipsHost"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox x:Name="SubjectNameBox" Width="160" Watermark="科目名"/>
+                            <TextBox x:Name="SubjectInitialBox" Width="110" Watermark="简称（可选）"/>
+                            <Button x:Name="AddSubjectButton" Content="添加"/>
+                        </StackPanel>
+                    </StackPanel>
+                </controls:SettingsExpander>
+
+                <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE490;}"
+                                           IsExpanded="True" Header="时间表模板"
+                                           Description="只描述时间与信号，不绑定科目顺序；可带默认科目，排日期时自动填空位。">
+                    <StackPanel Spacing="8" Margin="0 6 0 0">
+                        <WrapPanel x:Name="TemplateChipsHost"/>
+                        <StackPanel x:Name="TemplateSessionHost" Spacing="4"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="AddSessionButton" Content="＋ 添加场次"/>
+                            <Button x:Name="NewTemplateButton" Content="新建模板"/>
+                            <Button x:Name="DeleteTemplateButton" Content="删除模板"/>
+                            <Button x:Name="ImportTemplateButton" Content="从档案导入…"/>
+                        </StackPanel>
+                    </StackPanel>
+                </controls:SettingsExpander>
+
+                <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE4C5;}"
+                                           IsExpanded="True" Header="提示信号"
+                                           Description="普通科目「三铃四哨」、外语科「三铃三哨」；只做屏幕提示，不播音。">
+                    <StackPanel Spacing="8" Margin="0 6 0 0">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="NormalSignalsButton" Content="普通 · 三铃四哨"/>
+                            <Button x:Name="ForeignSignalsButton" Content="外语 · 三铃三哨"/>
+                        </StackPanel>
+                        <StackPanel x:Name="SignalHost" Spacing="4"/>
+                        <Button x:Name="AddSignalButton" Content="＋ 添加提示" HorizontalAlignment="Left"/>
+                    </StackPanel>
+                </controls:SettingsExpander>
+
+                <Button x:Name="SaveButton"
+                        Content="保存"
+                        Margin="0 12 0 0"
+                        HorizontalAlignment="Left"/>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 详情视图：单个考试项目 -->
+        <ScrollViewer x:Name="DetailScroll" IsVisible="False" RenderTransform="translateX(0px)">
+            <ScrollViewer.Transitions>
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.2"/>
+                    <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.2"/>
+                </Transitions>
+            </ScrollViewer.Transitions>
+            <StackPanel Classes="settings-container animated-intro">
+                <Button x:Name="BackButton"
+                        HorizontalAlignment="Left"
+                        Margin="0 0 0 8"
+                        Classes="subtle">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <controls1:IconText Glyph="&#xE72B;" Margin="0"/>
+                        <TextBlock Text="返回" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+
+                <TextBlock x:Name="DetailTitle"
+                           FontSize="24"
+                           FontWeight="SemiBold"
+                           Margin="0 0 0 8"/>
+
+                <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE4C4;}"
+                                           Header="项目信息"
+                                           Description="考试编号用于隔离安排；考场号在本次考试期间固定。">
+                    <StackPanel Spacing="10" Margin="0 6 0 0">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="名称" FontSize="12" Opacity="0.7"/>
+                            <TextBox x:Name="NameBox" Watermark="如：2026 高考"/>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="编号" FontSize="12" Opacity="0.7"/>
+                            <TextBox x:Name="NumberBox" Watermark="如：2026-GK"/>
+                        </StackPanel>
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="考场号" FontSize="12" Opacity="0.7"/>
+                            <TextBox x:Name="RoomBox" Watermark="如：第 3 考场"/>
+                        </StackPanel>
+                    </StackPanel>
+                </controls:SettingsExpander>
+
+                <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE750;}"
+                                           IsExpanded="True" Header="日期安排"
+                                           Description="给本次考试的每一天挑一套时间表模板；模板默认科目会自动填入空位。">
+                    <StackPanel Spacing="8" Margin="0 6 0 0">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="PrevMonthButton" Content="‹" Classes="subtle"/>
+                            <TextBlock x:Name="MonthText"
+                                       VerticalAlignment="Center"
+                                       FontWeight="SemiBold"
+                                       MinWidth="110"/>
+                            <Button x:Name="NextMonthButton" Content="›" Classes="subtle"/>
+                            <Button x:Name="TodayButton" Content="今天" Classes="subtle"/>
+                        </StackPanel>
+                        <UniformGrid x:Name="CalendarGrid" Columns="7"/>
+                    </StackPanel>
+                </controls:SettingsExpander>
+
+                <controls:SettingsExpander IconSource="{controls1:FluentIconSource &#xE5DC;}"
+                                           IsExpanded="True" Header="科目顺序"
+                                           Description="点一场考试选中它，再点右侧科目：写入该场并自动跳到下一场。">
+                    <controls:SettingsExpander.Footer>
+                        <TextBlock x:Name="OrderCountText" VerticalAlignment="Center" Opacity="0.75"/>
+                    </controls:SettingsExpander.Footer>
+                    <Grid ColumnDefinitions="*,240" ColumnSpacing="12" Margin="0 6 0 0">
+                        <ScrollViewer MaxHeight="380">
+                            <StackPanel x:Name="SessionListHost" Spacing="4"/>
+                        </ScrollViewer>
+                        <Border Grid.Column="1"
+                                Background="#1AFFFFFF"
+                                CornerRadius="8"
+                                Padding="10">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="编辑科目" FontWeight="SemiBold"/>
+                                <TextBlock Text="点科目 → 写入选中场次并跳到下一场"
+                                           FontSize="11"
+                                           Opacity="0.6"
+                                           TextWrapping="Wrap"/>
+                                <WrapPanel x:Name="SubjectPaletteHost" Orientation="Horizontal"/>
+                                <Button x:Name="FillOrderButton" Content="按科目库顺序填充" Margin="0 4 0 0"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </controls:SettingsExpander>
+
+                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0 12 0 0">
+                    <Button x:Name="SaveAndExitButtonDetail" Content="保存并退出"/>
+                    <Button x:Name="DeleteProjectButton" Content="删除项目"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- 锁定：验证手势前显示 -->
+        <StackPanel x:Name="LockPanel"
+                    IsVisible="False"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="14">
+            <controls1:FluentIcon Glyph="&#xE83A;"
+                                  FontSize="56"
+                                  HorizontalAlignment="Center"/>
+            <TextBlock Text="考务"
+                       FontSize="24"
+                       FontWeight="SemiBold"
+                       HorizontalAlignment="Center"/>
+            <TextBlock Text="此页面受手势密码保护"
+                       Foreground="#9A9A9A"
+                       HorizontalAlignment="Center"/>
+            <Panel x:Name="UnlockHost"
+                   HorizontalAlignment="Center"
+                   Margin="0 8 0 0"/>
+        </StackPanel>
+    </Grid>
+</ci:SettingsPageBase>

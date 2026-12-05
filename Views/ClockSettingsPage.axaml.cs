@@ -13,7 +13,8 @@ namespace Screen_Clock.Views;
 /// <summary>
 /// 全屏时钟的插件设置页，使用与官方一致的 SettingsExpander 卡片样式。
 /// </summary>
-[SettingsPageInfo("screenclock", "全屏时钟")]
+[SettingsPageInfo("screenclock", "主设置")]
+[Group("screenclock.group")]
 public partial class ClockSettingsPage : SettingsPageBase
 {
     public ClockSettingsPage()
